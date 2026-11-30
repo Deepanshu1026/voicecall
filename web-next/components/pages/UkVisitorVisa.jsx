@@ -396,7 +396,11 @@ const UkVisitorVisa = () => (
             <a className="spage-link" href="/blog/uk-visa-biometrics-appointment">
               UK visa appointment and biometrics
             </a>{' '}
-            walkthrough.
+            walkthrough. See our full{' '}
+            <a className="spage-link" href="/blog/how-to-apply-uk-tourist-visa-from-india">
+              step-by-step guide to applying for a UK tourist visa from India
+            </a>
+            .
           </p>
         </div>
       </section>
