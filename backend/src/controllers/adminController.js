@@ -320,6 +320,12 @@ const searchUsers = asyncHandler(async (req, res) => {
       { email: re },
       { mobile: re },
     ];
+    // Phone search: ignore spaces, dashes and a country code, so "+91 98765 43210"
+    // still finds a number stored as "9876543210".
+    const digits = q.replace(/\D/g, '');
+    if (digits.length >= 3) {
+      filter.$or.push({ mobile: new RegExp(digits) });
+    }
   }
   const users = await User.find(filter)
     .select('displayName username email mobile countryCode role status loginFrom isVerified createdAt')

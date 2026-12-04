@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import { useCall } from '../../context/CallContext';
@@ -50,6 +50,28 @@ const Sidebar = ({ activeConversation, onSelectConversation, chat, showHeader = 
   useEffect(() => {
     debouncedSearch(searchQuery);
   }, [searchQuery, debouncedSearch]);
+
+  // Chats already in the list that match what was typed (name, username or number).
+  const matchedConversations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const digits = q.replace(/\D/g, '');
+    return (chat.conversations || []).filter((conv) => {
+      const p =
+        conv.otherParticipant ||
+        conv.participants?.find((x) => String(x?._id) !== String(user?._id));
+      if (!p) return false;
+      const name = getDisplayName(p).toLowerCase();
+      const username = String(p.username || '').toLowerCase();
+      if (name.includes(q) || username.includes(q)) return true;
+      const mobile = String(p.mobile || '');
+      if (digits.length >= 3) {
+        const fullPhone = `${p.countryCode || ''}${mobile}`.replace(/\D/g, '');
+        if (mobile.includes(digits) || fullPhone.includes(digits)) return true;
+      }
+      return false;
+    });
+  }, [chat.conversations, searchQuery, user]);
 
   useEffect(() => {
     chat.loadConversations();
@@ -172,21 +194,41 @@ const Sidebar = ({ activeConversation, onSelectConversation, chat, showHeader = 
         <SearchBar
           value={searchQuery}
           onChange={setSearchQuery}
-          placeholder="Search users..."
+          placeholder="Search by name or number..."
           onClear={() => { setSearchQuery(''); setSearchResults([]); }}
         />
       </div>
 
-      {/* Search results */}
+      {/* Search results: matching chats first, then other users */}
       {searchQuery.trim().length > 0 && (
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto scrollbar-visible">
+          {matchedConversations.length > 0 && (
+            <>
+              <div className="px-4 py-2 text-xs font-medium text-gray-400 uppercase tracking-wider">Chats</div>
+              {matchedConversations.map((conv) => (
+                <ConversationItem
+                  key={conv._id}
+                  conversation={conv}
+                  isActive={activeConversation?._id === conv._id}
+                  onSelect={(c) => {
+                    onSelectConversation(c);
+                    setSearchQuery('');
+                    setSearchResults([]);
+                  }}
+                />
+              ))}
+            </>
+          )}
+
           {searching ? (
             <div className="flex justify-center py-8">
               <div className="w-5 h-5 border-2 border-primary-600 border-t-transparent rounded-full animate-spin" />
             </div>
           ) : searchResults.length > 0 ? (
             <div>
-              <div className="px-4 py-2 text-xs font-medium text-gray-400 uppercase tracking-wider">Search Results</div>
+              <div className="px-4 py-2 text-xs font-medium text-gray-400 uppercase tracking-wider">
+                {matchedConversations.length > 0 ? 'Other users' : 'Search results'}
+              </div>
               {searchResults.map((u) => (
                 <div
                   key={u._id}
@@ -201,9 +243,9 @@ const Sidebar = ({ activeConversation, onSelectConversation, chat, showHeader = 
                 </div>
               ))}
             </div>
-          ) : (
-            <div className="text-center py-8 text-sm text-gray-400">No users found</div>
-          )}
+          ) : matchedConversations.length === 0 ? (
+            <div className="text-center py-8 text-sm text-gray-400">No chats or users found</div>
+          ) : null}
         </div>
       )}
 
