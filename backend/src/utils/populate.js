@@ -4,7 +4,8 @@ const toPlain = (doc) => (doc && typeof doc.toObject === 'function' ? doc.toObje
 
 const populateConversationParticipants = async (
   conversation,
-  select = 'username displayName avatar status lastSeen callRate'
+  // mobile + countryCode are included so the agent chat can be searched by number.
+  select = 'username displayName avatar status lastSeen callRate mobile countryCode'
 ) => {
   const convObj = toPlain(conversation);
   const accounts = {};
