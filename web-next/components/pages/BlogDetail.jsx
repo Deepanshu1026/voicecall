@@ -228,6 +228,8 @@ const BlogDetail = ({ post, related = [] }) => {
       // dateModified — so the byline, Open Graph and schema always agree.
       datePublished: post.publishedAt || post.created_at,
       dateModified: post.updatedAt || post.publishedAt || post.created_at,
+      // Indian English audience - helps search and AI tools match the content.
+      inLanguage: 'en-IN',
       author: {
         '@type': 'Organization',
         name: 'A Visa Experts',
