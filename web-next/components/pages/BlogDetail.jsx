@@ -230,11 +230,9 @@ const BlogDetail = ({ post, related = [] }) => {
       dateModified: post.updatedAt || post.publishedAt || post.created_at,
       // Indian English audience - helps search and AI tools match the content.
       inLanguage: 'en-IN',
-      author: {
-        '@type': 'Organization',
-        name: 'A Visa Experts',
-        url: 'https://avisaexperts.com',
-      },
+      author: post.author && post.author !== 'A Visa Experts'
+        ? { '@type': 'Person', name: post.author }
+        : { '@type': 'Organization', name: 'A Visa Experts', url: 'https://avisaexperts.com' },
       publisher: {
         '@type': 'Organization',
         name: 'A Visa Experts',
@@ -327,6 +325,23 @@ const BlogDetail = ({ post, related = [] }) => {
     };
   }, [post]);
 
+  // Optional HowTo schema for step-by-step posts.
+  const howToJsonLd = useMemo(() => {
+    const steps = post?.howTo?.steps || [];
+    if (!steps.length) return null;
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'HowTo',
+      name: post.howTo.name || post.title,
+      step: steps.map((s, i) => ({
+        '@type': 'HowToStep',
+        position: i + 1,
+        name: s.name,
+        text: s.text,
+      })),
+    };
+  }, [post]);
+
   // Longer lists step down in size so the box fits without its own scrollbar.
   const tocDensity =
     toc.length > 22 ? ' is-ultra' : toc.length > 15 ? ' is-dense' : toc.length > 10 ? ' is-compact' : '';
@@ -366,6 +381,12 @@ const BlogDetail = ({ post, related = [] }) => {
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+          />
+        )}
+        {howToJsonLd && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(howToJsonLd) }}
           />
         )}
 

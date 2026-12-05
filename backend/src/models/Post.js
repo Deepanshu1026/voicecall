@@ -16,6 +16,17 @@ const postSchema = new mongoose.Schema({
   metaDescription: { type: String, default: '' },
   metaKeywords: { type: String, default: '' },
   canonicalUrl: { type: String, default: '' },
+  // Optional HowTo schema for step-by-step posts (helps answer engines).
+  howTo: {
+    name: { type: String, default: '' },
+    steps: {
+      type: [{
+        name: { type: String, default: '' },
+        text: { type: String, default: '' },
+      }],
+      default: [],
+    },
+  },
   publishedAt: { type: Date, default: Date.now },
   status: { type: String, default: 'published' },
   source: { type: String, default: '' },

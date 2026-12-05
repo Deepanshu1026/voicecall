@@ -424,6 +424,20 @@ const parseTags = (tags) => {
   return [];
 };
 
+// Optional HowTo schema: { name, steps: [{ name, text }] }
+const parseHowTo = (howTo) => {
+  if (!howTo || typeof howTo !== 'object') return { name: '', steps: [] };
+  const steps = Array.isArray(howTo.steps)
+    ? howTo.steps
+      .map((s) => ({
+        name: String(s?.name || '').trim(),
+        text: String(s?.text || '').trim(),
+      }))
+      .filter((s) => s.name || s.text)
+    : [];
+  return { name: String(howTo.name || '').trim(), steps };
+};
+
 const uniqueSlug = async (base, excludeId = null) => {
   const root = slugify(base) || 'post';
   let slug = root;
@@ -547,7 +561,7 @@ const getPageViews = asyncHandler(async (req, res) => {
 const createBlog = asyncHandler(async (req, res) => {
   const {
     title, slug, excerpt, content, featuredImage, imageAlt, category, tags, author,
-    metaTitle, metaDescription, metaKeywords, canonicalUrl, publishedAt, status,
+    metaTitle, metaDescription, metaKeywords, canonicalUrl, publishedAt, status, howTo,
   } = req.body;
 
   if (!title || !String(title).trim()) throw new AppError('Title is required', 400);
@@ -567,6 +581,7 @@ const createBlog = asyncHandler(async (req, res) => {
     metaDescription: metaDescription ? String(metaDescription).trim() : '',
     metaKeywords: metaKeywords ? String(metaKeywords).trim() : '',
     canonicalUrl: canonicalUrl ? String(canonicalUrl).trim() : '',
+    howTo: parseHowTo(howTo),
     publishedAt: publishedAt ? new Date(publishedAt) : new Date(),
     status: status === 'draft' ? 'draft' : 'published',
     source: 'admin',
@@ -584,6 +599,7 @@ const updateBlog = asyncHandler(async (req, res) => {
   });
   if (req.body.slug !== undefined) post.slug = await uniqueSlug(req.body.slug || post.title, post._id);
   if (req.body.tags !== undefined) post.tags = parseTags(req.body.tags);
+  if (req.body.howTo !== undefined) post.howTo = parseHowTo(req.body.howTo);
   if (req.body.status !== undefined) post.status = req.body.status === 'draft' ? 'draft' : 'published';
   if (req.body.publishedAt !== undefined) post.publishedAt = req.body.publishedAt ? new Date(req.body.publishedAt) : post.publishedAt;
 
